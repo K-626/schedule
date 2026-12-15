@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>クイック予定管理</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ヘッダー */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 17px;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .today-btn {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .gear-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .gear-btn:active {
+      background: var(--border);
+    }
+
+    /* メインコンテンツエリア */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 90px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* --- A画面：デイリービュー --- */
+    .date-nav-card {
+      background: var(--card);
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .date-switcher {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .nav-arrow {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .nav-arrow:active {
+      background: var(--bg);
+    }
+
+    .current-date-display {
+      text-align: center;
+    }
+    .current-date-display .year {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: block;
+    }
+    .current-date-display .month-day {
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .current-date-display .weekday {
+      font-size: 14px;
+      margin-left: 4px;
+    }
+
+    .quick-jump {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+    .quick-jump label {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .quick-jump input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 600;
+      outline: none;
+      color: var(--text);
+    }
+
+    .schedule-list {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px 20px;
+      font-size: 14px;
+    }
+
+    .event-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .event-card.tentative {
+      border: 1.5px dashed #94a3b8;
+      background: #f8fafc;
+    }
+
+    .event-time-pill {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .event-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .event-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .event-title {
+      font-size: 16px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .event-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .tag-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #cbd5e1;
+      font-size: 18px;
+      padding: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .delete-btn:active {
+      color: #ef4444;
+    }
+
+    /* --- B画面：通年カレンダービュー --- */
+    .year-header {
+      background: var(--card);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .year-grid {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .month-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .month-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 8px 4px;
+      color: var(--primary);
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-day:active {
+      background: var(--primary-light);
+    }
+    .cal-day.today {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+    }
+    .cal-day.selected {
+      outline: 2px solid var(--primary);
+    }
+
+    .dots-row {
+      display: flex;
+      gap: 2px;
+      margin-top: 2px;
+      height: 5px;
+    }
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+
+    /* --- フッターナビゲーション＆追加ボタン --- */
+    .fab-add {
+      position: fixed;
+      right: 20px;
+      bottom: 76px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 30px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+    }
+    .fab-add:active {
+      transform: scale(0.95);
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 20;
+    }
+
+    .nav-tab {
+      flex: 1;
+      border: none;
+      background: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .nav-tab span.icon {
+      font-size: 18px;
+    }
+
+    /* --- 共通モーダル（ボトムシート） --- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--card);
+      width: 100%;
+      max-width: 500px;
+      border-radius: 20px 20px 0 0;
+      padding: 20px 16px 28px;
+      animation: slideUp 0.2s ease-out;
+      max-height: 85dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    /* 設定画面用のフルハイトモーダル */
+    .settings-sheet {
+      background: var(--bg);
+      width: 100%;
+      max-width: 500px;
+      height: 94dvh;
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.22s ease-out;
+    }
+
+    .settings-header {
+      background: var(--card);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .settings-header h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+
+    .settings-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .settings-section {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .settings-section h3 {
+      font-size: 14px;
+      color: var(--primary);
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .setting-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+    .setting-item-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .setting-label-group {
+      flex: 1;
+    }
+    .setting-label {
+      font-size: 14px;
+      font-weight: 600;
+      display: block;
+    }
+    .setting-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: block;
+    }
+
+    /* タグ管理リスト */
+    .tag-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .tag-manage-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+    .tag-color-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .tag-manage-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mini-icon-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .color-palette {
+      display: flex;
+      gap: 8px;
+      margin: 8px 0 12px;
+      flex-wrap: wrap;
+    }
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .color-swatch.active {
+      border-color: var(--text);
+      transform: scale(1.1);
+    }
+
+    .preset-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .toggle-switch {
+      width: 44px;
+      height: 24px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .select-box {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--card);
+    }
+
+    .data-textarea {
+      width: 100%;
+      height: 70px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12px;
+      font-family: monospace;
+      margin-top: 8px;
+      resize: none;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .secondary-btn {
+      flex: 1;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .danger-btn {
+      width: 100%;
+      padding: 10px;
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .modal-header h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+    .close-modal {
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .detail-scroll-area {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-right: 2px;
+    }
+
+    .form-row {
+      margin-bottom: 12px;
+    }
+
+    .input-group-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+    }
+    .input-box:focus {
+      border-color: var(--primary);
+    }
+
+    .preset-btn {
+      padding: 11px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .preset-btn:active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .parsed-hint {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+
+    .same-day-preview {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    .same-day-preview-title {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .preview-item {
+      padding: 2px 0;
+      color: var(--text);
+    }
+
+    .tag-selector {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+    .tag-chip {
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .tag-chip.selected {
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 id="headerTitle">日別予定</h1>
+    <div class="header-actions">
+      <button class="today-btn" onclick="goToday()">今日へ戻る</button>
+      <button class="gear-btn" onclick="openSettingsModal()" aria-label="設定">⚙️</button>
+    </div>
+  </header>
+
+  <main id="mainArea">
+    <!-- A画面：デイリービュー -->
+    <section id="viewDaily" class="view active">
+      <div class="date-nav-card">
+        <div class="date-switcher">
+          <button class="nav-arrow" onclick="shiftDate(-1)">‹</button>
+          <div class="current-date-display">
+            <span class="year" id="dispYear">2026年</span>
+            <span class="month-day" id="dispMonthDay">12月15日</span>
+            <span class="weekday" id="dispWeekday">(火)</span>
+          </div>
+          <button class="nav-arrow" onclick="shiftDate(1)">›</button>
+        </div>
+
+        <div class="quick-jump">
+          <label for="jumpInput">数字で移動:</label>
+          <input type="text" id="jumpInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="例: 1225 (12月25日)">
+        </div>
+      </div>
+
+      <div class="schedule-list" id="dailyList"></div>
+    </section>
+
+    <!-- B画面：通年カレンダービュー -->
+    <section id="viewYear" class="view">
+      <div class="year-header">
+        <button class="nav-arrow" style="width:36px;height:36px;" onclick="shiftCalYear(-1)">‹</button>
+        <strong id="calYearTitle" style="font-size:17px;">2026年 カレンダー</strong>
+        <button class="nav-arrow" style="width:36px;height:36px;" onclick="shiftCalYear(1)">›</button>
+      </div>
+      <div class="year-grid" id="yearGrid"></div>
+    </section>
+  </main>
+
+  <!-- 右下の追加ボタン -->
+  <button class="fab-add" onclick="openAddModal()" aria-label="予定を追加">＋</button>
+
+  <!-- 下部タブ切り替え（AB画面のみ） -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" id="tabDaily" onclick="switchTab('daily')">
+      <span class="icon">📋</span>
+      <span>日別予定</span>
+    </button>
+    <button class="nav-tab" id="tabYear" onclick="switchTab('year')">
+      <span class="icon">🗓️</span>
+      <span>通年カレンダー</span>
+    </button>
+  </nav>
+
+  <!-- 通年カレンダー用：日付詳細ポップアップ -->
+  <div class="modal-overlay" id="calDetailModal" onclick="closeModalOnBg(event, 'calDetailModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="calDetailTitle">12月15日(火) の予定</h2>
+        <button class="close-modal" onclick="closeModal('calDetailModal')">✕</button>
+      </div>
+      <div class="detail-scroll-area" id="calDetailList"></div>
+      <button class="submit-btn" onclick="openAddFromCalDetail()">＋ この日に予定を追加</button>
+    </div>
+  </div>
+
+  <!-- 予定追加ポップアップ -->
+  <div class="modal-overlay" id="addModal" onclick="closeModalOnBg(event, 'addModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>予定をクイック追加</h2>
+        <button class="close-modal" onclick="closeModal('addModal')">✕</button>
+      </div>
+
+      <div class="form-row">
+        <input type="text" id="eventTitleInput" class="input-box" placeholder="出来事・予定を入力 (例: 部活 練習試合)">
+      </div>
+
+      <!-- 日付入力（4桁数字） -->
+      <div class="form-row">
+        <div class="input-group-row">
+          <input type="text" id="eventDateInput" class="input-box" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="日付4桁 (例: 1215)">
+          <button type="button" class="preset-btn" onclick="setModalDateOffset(0)">今日</button>
+          <button type="button" class="preset-btn" onclick="setModalDateOffset(1)">明日</button>
+        </div>
+        <div class="parsed-hint" id="parsedDateHint"></div>
+      </div>
+
+      <!-- 時間入力（カスタムショートカット対応） -->
+      <div class="form-row">
+        <div class="input-group-row" id="timeInputGroup">
+          <input type="text" id="eventTimeInput" class="input-box" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="時間・任意 (例: 0930 / 空欄OK)">
+          <div id="timePresetButtons" style="display:flex;gap:6px;"></div>
+          <button type="button" class="preset-btn" onclick="setModalTimePreset('')">なし</button>
+        </div>
+        <div class="parsed-hint" id="parsedTimeHint" style="color:#64748b;">時間指定なし（空欄のまま登録できます）</div>
+      </div>
+
+      <!-- 同日の予定プレビュー -->
+      <div class="same-day-preview">
+        <div class="same-day-preview-title" id="previewDateLabel">この日の予定</div>
+        <div id="sameDayList">予定はありません</div>
+      </div>
+
+      <!-- 任意タグ -->
+      <div class="tag-selector" id="tagSelector"></div>
+
+      <button class="submit-btn" onclick="saveEvent()">追加する</button>
+    </div>
+  </div>
+
+  <!-- 設定画面（歯車ボタンから開く） -->
+  <div class="modal-overlay" id="settingsModal" onclick="closeModalOnBg(event, 'settingsModal')">
+    <div class="settings-sheet">
+      <div class="settings-header">
+        <h2>⚙️ アプリ設定</h2>
+        <button class="close-modal" onclick="closeModal('settingsModal')">✕</button>
+      </div>
+
+      <div class="settings-body">
+        <!-- 1. タグの管理 -->
+        <section class="settings-section">
+          <h3>🏷️ 1. タグの管理・並び替え</h3>
+          <div id="tagManageList"></div>
+
+          <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+            <span class="setting-label" style="margin-bottom:6px;">新しいタグを追加</span>
+            <input type="text" id="newTagNameInput" class="input-box" placeholder="タグ名 (例: 塾、テスト、推し活)" maxlength="10">
+            <div class="color-palette" id="colorPalette"></div>
+            <button type="button" class="submit-btn" style="padding:10px; font-size:14px;" onclick="addNewTag()">＋ タグを追加する</button>
+          </div>
+        </section>
+
+        <!-- 2. 爆速入力のカスタマイズ -->
+        <section class="settings-section">
+          <h3>⚡ 2. クイック入力のカスタマイズ</h3>
+
+          <div class="setting-item-row" style="flex-direction:column; align-items:stretch;">
+            <div class="setting-label-group">
+              <span class="setting-label">時間ショートカットボタン（4桁数字）</span>
+              <span class="setting-desc">追加画面に表示される3つの時間ボタンを好みの時間に変更できます</span>
+            </div>
+            <div class="preset-edit-grid">
+              <input type="text" id="presetTime0" class="input-box" inputmode="numeric" maxlength="4" placeholder="0900">
+              <input type="text" id="presetTime1" class="input-box" inputmode="numeric" maxlength="4" placeholder="1300">
+              <input type="text" id="presetTime2" class="input-box" inputmode="numeric" maxlength="4" placeholder="1600">
+            </div>
+          </div>
+
+          <div class="setting-item-row">
+            <div class="setting-label-group">
+              <span class="setting-label">初期状態で選択するタグ</span>
+              <span class="setting-desc">予定追加を開いたとき自動でONにするタグ</span>
+            </div>
+            <select id="defaultTagSelect" class="select-box" onchange="updateSettingsFromUI()"></select>
+          </div>
+
+          <div class="setting-item-row">
+            <div class="setting-label-group">
+              <span class="setting-label">「未定（点線枠）」扱いにするタグ</span>
+              <span class="setting-desc">このタグがつくと予定カードが点線表示になります</span>
+            </div>
+            <select id="tentativeTagSelect" class="select-box" onchange="updateSettingsFromUI()"></select>
+          </div>
+
+          <div class="setting-item-row">
+            <div class="setting-label-group">
+              <span class="setting-label">年またぎ自動判定</span>
+              <span class="setting-desc">今日より前の月日を打ったら自動で来年として登録する</span>
+            </div>
+            <input type="checkbox" id="smartYearCheck" class="toggle-switch" onchange="updateSettingsFromUI()">
+          </div>
+        </section>
+
+        <!-- 4. データ管理 -->
+        <section class="settings-section">
+          <h3>💾 4. データのバックアップ・復元</h3>
+          <span class="setting-desc">機種変更やブラウザ履歴消去に備えて、データをテキストで書き出し・復元できます。</span>
+          <textarea id="backupDataBox" class="data-textarea" placeholder="ここにバックアップデータが表示されます"></textarea>
+          <div class="btn-row">
+            <button type="button" class="secondary-btn" onclick="exportBackupData()">書き出し＆コピー</button>
+            <button type="button" class="secondary-btn" onclick="importBackupData()">テキストから復元</button>
+          </div>
+          <button type="button" class="danger-btn" onclick="clearAllEvents()">すべての予定データを削除</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE_COLORS = [
+      '#2563eb', '#16a34a', '#f59e0b', '#8b5cf6', '#ec4899',
+      '#06b6d4', '#ef4444', '#64748b', '#0f172a'
+    ];
+
+    const DEFAULT_TAGS = [
+      { id: 'club', name: '部活', color: '#2563eb' },
+      { id: 'study', name: '勉強', color: '#16a34a' },
+      { id: 'play', name: '遊び', color: '#f59e0b' },
+      { id: 'parttime', name: 'バイト', color: '#8b5cf6' },
+      { id: 'tentative', name: '未定', color: '#64748b' }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      timePresets: ['0900', '1300', '1600'],
+      defaultTagId: '',
+      tentativeTagId: 'tentative',
+      smartNextYear: true
+    };
+
+    const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+    let tags = JSON.parse(localStorage.getItem('quick_schedule_tags') || 'null') || DEFAULT_TAGS;
+    let settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('quick_schedule_settings') || '{}'));
+    let events = JSON.parse(localStorage.getItem('quick_schedule_events') || '[]');
+
+    let selectedDate = new Date();
+    let calendarYear = selectedDate.getFullYear();
+    let modalTargetDate = new Date();
+    let calDetailTargetDate = new Date();
+    let selectedTagIds = [];
+    let selectedNewTagColor = PALETTE_COLORS[0];
+
+    function saveTagsAndSettings() {
+      localStorage.setItem('quick_schedule_tags', JSON.stringify(tags));
+      localStorage.setItem('quick_schedule_settings', JSON.stringify(settings));
+    }
+
+    function toDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parse4DigitDate(str, baseYear, useSmartNextYear = false) {
+      const clean = str.replace(/[^0-9]/g, '');
+      if (clean.length !== 4) return null;
+      const m = parseInt(clean.slice(0, 2), 10);
+      const d = parseInt(clean.slice(2, 4), 10);
+      if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+
+      let targetYear = baseYear;
+      if (useSmartNextYear) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const testThisYear = new Date(today.getFullYear(), m - 1, d);
+        if (testThisYear < today) {
+          targetYear = today.getFullYear() + 1;
+        }
+      }
+
+      const candidate = new Date(targetYear, m - 1, d);
+      if (candidate.getMonth() !== m - 1) return null;
+      return candidate;
+    }
+
+    function parse4DigitTime(str) {
+      const clean = str.replace(/[^0-9]/g, '');
+      if (clean.length === 0) return '';
+      if (clean.length !== 4) return null;
+      const hh = parseInt(clean.slice(0, 2), 10);
+      const mm = parseInt(clean.slice(2, 4), 10);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    function format4DigitToDisplay(hhmm) {
+      const clean = (hhmm || '').replace(/[^0-9]/g, '');
+      if (clean.length !== 4) return hhmm;
+      return `${clean.slice(0, 2)}:${clean.slice(2, 4)}`;
+    }
+
+    function getSortedDayEvents(dateKey) {
+      return events
+        .filter(e => e.date === dateKey)
+        .sort((a, b) => {
+          if (a.time && b.time) return a.time.localeCompare(b.time);
+          if (a.time && !b.time) return -1;
+          if (!a.time && b.time) return 1;
+          return Number(a.id) - Number(b.id);
+        });
+    }
+
+    function buildEventCardsHtml(dayEvents, emptyMsg) {
+      if (dayEvents.length === 0) {
+        return `<div class="empty-state">${emptyMsg}</div>`;
+      }
+      return dayEvents.map(ev => {
+        const isTentative = settings.tentativeTagId && ev.tags && ev.tags.includes(settings.tentativeTagId);
+        const badges = (ev.tags || []).map(tid => {
+          const t = tags.find(x => x.id === tid);
+          return t ? `<span class="tag-badge" style="background:${t.color}">${escapeHtml(t.name)}</span>` : '';
+        }).join('');
+
+        const timeBadge = ev.time ? `<span class="event-time-pill">${ev.time}</span>` : '';
+
+        return `
+          <div class="event-card ${isTentative ? 'tentative' : ''}">
+            <div class="event-info">
+              <div class="event-title-row">
+                ${timeBadge}
+                <div class="event-title">${escapeHtml(ev.title)}</div>
+              </div>
+              ${badges ? `<div class="event-tags">${badges}</div>` : ''}
+            </div>
+            <button class="delete-btn" onclick="deleteEvent('${ev.id}')" title="削除">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // A画面（デイリー）描画
+    function renderDaily() {
+      const y = selectedDate.getFullYear();
+      const m = selectedDate.getMonth() + 1;
+      const d = selectedDate.getDate();
+      const w = WEEKDAYS[selectedDate.getDay()];
+
+      document.getElementById('dispYear').textContent = `${y}年`;
+      document.getElementById('dispMonthDay').textContent = `${m}月${d}日`;
+      document.getElementById('dispWeekday').textContent = `(${w})`;
+
+      const key = toDateKey(selectedDate);
+      const dayEvents = getSortedDayEvents(key);
+      document.getElementById('dailyList').innerHTML = buildEventCardsHtml(
+        dayEvents,
+        'この日の予定はありません<br><small>右下の「＋」からすぐ追加できます</small>'
+      );
+    }
+
+    // B画面（通年カレンダー）描画
+    function renderYearCalendar() {
+      document.getElementById('calYearTitle').textContent = `${calendarYear}年 カレンダー`;
+      const grid = document.getElementById('yearGrid');
+      const todayKey = toDateKey(new Date());
+      const selKey = toDateKey(calDetailTargetDate);
+
+      let html = '';
+      for (let m = 0; m < 12; m++) {
+        const firstDay = new Date(calendarYear, m, 1).getDay();
+        const daysInMonth = new Date(calendarYear, m + 1, 0).getDate();
+
+        html += `
+          <div class="month-card" id="month-${m + 1}">
+            <div class="month-title">${m + 1}月</div>
+            <div class="cal-weekdays">
+              <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+            </div>
+            <div class="cal-days">
+        `;
+
+        for (let i = 0; i < firstDay; i++) {
+          html += `<div></div>`;
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const cur = new Date(calendarYear, m, d);
+          const key = toDateKey(cur);
+          const dayEvs = events.filter(e => e.date === key);
+
+          let dotsHtml = '';
+          if (dayEvs.length > 0) {
+            const dots = dayEvs.slice(0, 3).map(ev => {
+              const firstTag = ev.tags && ev.tags.length > 0 ? tags.find(t => t.id === ev.tags[0]) : null;
+              const color = firstTag ? firstTag.color : '#2563eb';
+              return `<span class="dot" style="background:${color}"></span>`;
+            }).join('');
+            dotsHtml = `<div class="dots-row">${dots}</div>`;
+          } else {
+            dotsHtml = `<div class="dots-row"></div>`;
+          }
+
+          const classes = ['cal-day'];
+          if (key === todayKey) classes.push('today');
+          if (key === selKey) classes.push('selected');
+
+          html += `
+            <div class="${classes.join(' ')}" onclick="openCalDetailModal('${key}')">
+              <span>${d}</span>
+              ${dotsHtml}
+            </div>
+          `;
+        }
+
+        html += `</div></div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function openCalDetailModal(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      calDetailTargetDate = new Date(y, m - 1, d);
+      renderYearCalendar();
+      renderCalDetailContent();
+      document.getElementById('calDetailModal').classList.add('open');
+    }
+
+    function renderCalDetailContent() {
+      const y = calDetailTargetDate.getFullYear();
+      const m = calDetailTargetDate.getMonth() + 1;
+      const d = calDetailTargetDate.getDate();
+      const w = WEEKDAYS[calDetailTargetDate.getDay()];
+
+      document.getElementById('calDetailTitle').textContent = `${y}年${m}月${d}日(${w}) の予定`;
+
+      const key = toDateKey(calDetailTargetDate);
+      const dayEvents = getSortedDayEvents(key);
+      document.getElementById('calDetailList').innerHTML = buildEventCardsHtml(
+        dayEvents,
+        'この日の予定はありません'
+      );
+    }
+
+    function openAddFromCalDetail() {
+      closeModal('calDetailModal');
+      openAddModal(calDetailTargetDate);
+    }
+
+    function shiftDate(delta) {
+      selectedDate.setDate(selectedDate.getDate() + delta);
+      renderDaily();
+    }
+
+    function shiftCalYear(delta) {
+      calendarYear += delta;
+      renderYearCalendar();
+    }
+
+    function goToday() {
+      selectedDate = new Date();
+      calendarYear = selectedDate.getFullYear();
+      calDetailTargetDate = new Date();
+      renderDaily();
+      if (document.getElementById('viewYear').classList.contains('active')) {
+        renderYearCalendar();
+        const curMonthEl = document.getElementById(`month-${selectedDate.getMonth() + 1}`);
+        if (curMonthEl) curMonthEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabDaily').classList.toggle('active', tab === 'daily');
+      document.getElementById('tabYear').classList.toggle('active', tab === 'year');
+      document.getElementById('viewDaily').classList.toggle('active', tab === 'daily');
+      document.getElementById('viewYear').classList.toggle('active', tab === 'year');
+      document.getElementById('headerTitle').textContent = tab === 'daily' ? '日別予定' : '通年カレンダー';
+
+      if (tab === 'year') {
+        calendarYear = selectedDate.getFullYear();
+        calDetailTargetDate = new Date(selectedDate);
+        renderYearCalendar();
+        setTimeout(() => {
+          const el = document.getElementById(`month-${selectedDate.getMonth() + 1}`);
+          if (el) el.scrollIntoView({ block: 'center' });
+        }, 50);
+      } else {
+        renderDaily();
+      }
+    }
+
+    document.getElementById('jumpInput').addEventListener('input', function(e) {
+      const val = e.target.value;
+      if (val.length === 4) {
+        const parsed = parse4DigitDate(val, selectedDate.getFullYear(), settings.smartNextYear);
+        if (parsed) {
+          selectedDate = parsed;
+          renderDaily();
+          e.target.value = '';
+          e.target.blur();
+        }
+      }
+    });
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('open');
+      if (modalId === 'settingsModal') {
+        saveTimePresetsFromInputs();
+        renderDaily();
+        if (document.getElementById('viewYear').classList.contains('active')) {
+          renderYearCalendar();
+        }
+      }
+    }
+
+    function closeModalOnBg(e, modalId) {
+      if (e.target.id === modalId) closeModal(modalId);
+    }
+
+    // --- 予定追加ポップアップ ---
+    function openAddModal(overrideDate) {
+      const isYearActive = document.getElementById('viewYear').classList.contains('active');
+      const baseDate = overrideDate || (isYearActive ? calDetailTargetDate : selectedDate);
+      modalTargetDate = new Date(baseDate);
+
+      // デフォルトタグの反映
+      selectedTagIds = settings.defaultTagId && tags.some(t => t.id === settings.defaultTagId)
+        ? [settings.defaultTagId]
+        : [];
+
+      document.getElementById('eventTitleInput').value = '';
+      renderTimePresetButtons();
+      setModalTimePreset('');
+      updateModalDateInputFromDate(modalTargetDate);
+      renderTagChips();
+      updateSameDayPreview();
+
+      document.getElementById('addModal').classList.add('open');
+      setTimeout(() => {
+        document.getElementById('eventTitleInput').focus();
+      }, 100);
+    }
+
+    function renderTimePresetButtons() {
+      const container = document.getElementById('timePresetButtons');
+      const validPresets = (settings.timePresets || []).filter(p => /^\d{4}$/.test(p));
+      container.innerHTML = validPresets.map(p => {
+        const label = format4DigitToDisplay(p);
+        return `<button type="button" class="preset-btn" onclick="setModalTimePreset('${p}')">${label}</button>`;
+      }).join('');
+    }
+
+    function updateModalDateInputFromDate(date) {
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      document.getElementById('eventDateInput').value = `${mm}${dd}`;
+      updateDateHint(date);
+    }
+
+    function setModalDateOffset(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      modalTargetDate = d;
+      updateModalDateInputFromDate(d);
+      updateSameDayPreview();
+    }
+
+    function updateDateHint(date) {
+      const y = date.getFullYear();
+      const m = date.getMonth() + 1;
+      const d = date.getDate();
+      const w = WEEKDAYS[date.getDay()];
+      document.getElementById('parsedDateHint').textContent = `→ ${y}年${m}月${d}日(${w}) に登録`;
+    }
+
+    function setModalTimePreset(hhmm) {
+      const input = document.getElementById('eventTimeInput');
+      input.value = hhmm;
+      updateTimeHint(hhmm);
+    }
+
+    function updateTimeHint(rawVal) {
+      const hintEl = document.getElementById('parsedTimeHint');
+      const clean = rawVal.replace(/[^0-9]/g, '');
+      if (clean.length === 0) {
+        hintEl.style.color = '#64748b';
+        hintEl.textContent = '時間指定なし（空欄のまま登録できます）';
+        return;
+      }
+      const parsed = parse4DigitTime(clean);
+      if (parsed) {
+        hintEl.style.color = '#2563eb';
+        hintEl.textContent = `→ ${parsed} 開始として登録`;
+      } else {
+        hintEl.style.color = '#64748b';
+        hintEl.textContent = '4桁の時刻で入力 (例: 0930 / 1815)';
+      }
+    }
+
+    document.getElementById('eventDateInput').addEventListener('input', function(e) {
+      const isYearActive = document.getElementById('viewYear').classList.contains('active');
+      const baseYear = isYearActive ? calendarYear : selectedDate.getFullYear();
+      const parsed = parse4DigitDate(e.target.value, baseYear, !isYearActive && settings.smartNextYear);
+      if (parsed) {
+        modalTargetDate = parsed;
+        updateDateHint(parsed);
+        updateSameDayPreview();
+      } else {
+        document.getElementById('parsedDateHint').textContent = '4桁の月日で入力してください (例: 0405)';
+      }
+    });
+
+    document.getElementById('eventTimeInput').addEventListener('input', function(e) {
+      updateTimeHint(e.target.value);
+    });
+
+    document.getElementById('eventTitleInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveEvent();
+      }
+    });
+
+    function updateSameDayPreview() {
+      const key = toDateKey(modalTargetDate);
+      const m = modalTargetDate.getMonth() + 1;
+      const d = modalTargetDate.getDate();
+      document.getElementById('previewDateLabel').textContent = `${m}月${d}日の既存予定`;
+
+      const list = getSortedDayEvents(key);
+      const container = document.getElementById('sameDayList');
+      if (list.length === 0) {
+        container.innerHTML = '<span style="color:#94a3b8;">予定はまだありません</span>';
+      } else {
+        container.innerHTML = list.map(ev => {
+          const tStr = ev.time ? `[${ev.time}] ` : '';
+          return `<div class="preview-item">・${tStr}${escapeHtml(ev.title)}</div>`;
+        }).join('');
+      }
+    }
+
+    function renderTagChips() {
+      const container = document.getElementById('tagSelector');
+      container.innerHTML = tags.map(t => {
+        const isSel = selectedTagIds.includes(t.id);
+        const style = isSel ? `background:${t.color};` : '';
+        return `<button type="button" class="tag-chip ${isSel ? 'selected' : ''}" style="${style}" onclick="toggleTag('${t.id}')">${escapeHtml(t.name)}</button>`;
+      }).join('');
+    }
+
+    function toggleTag(id) {
+      if (selectedTagIds.includes(id)) {
+        selectedTagIds = selectedTagIds.filter(x => x !== id);
+      } else {
+        selectedTagIds.push(id);
+      }
+      renderTagChips();
+    }
+
+    function saveEvent() {
+      const title = document.getElementById('eventTitleInput').value.trim();
+      if (!title) {
+        document.getElementById('eventTitleInput').focus();
+        return;
+      }
+
+      const rawTime = document.getElementById('eventTimeInput').value;
+      const parsedTime = parse4DigitTime(rawTime);
+      if (parsedTime === null) {
+        document.getElementById('eventTimeInput').focus();
+        return;
+      }
+
+      const newEv = {
+        id: Date.now().toString(),
+        date: toDateKey(modalTargetDate),
+        time: parsedTime || '',
+        title: title,
+        tags: [...selectedTagIds]
+      };
+
+      events.push(newEv);
+      localStorage.setItem('quick_schedule_events', JSON.stringify(events));
+
+      closeModal('addModal');
+
+      if (document.getElementById('viewYear').classList.contains('active')) {
+        calDetailTargetDate = new Date(modalTargetDate);
+        renderYearCalendar();
+        renderCalDetailContent();
+        document.getElementById('calDetailModal').classList.add('open');
+      } else {
+        selectedDate = new Date(modalTargetDate);
+        renderDaily();
+      }
+    }
+
+    function deleteEvent(id) {
+      events = events.filter(e => e.id !== id);
+      localStorage.setItem('quick_schedule_events', JSON.stringify(events));
+      renderDaily();
+      if (document.getElementById('viewYear').classList.contains('active')) {
+        renderYearCalendar();
+        if (document.getElementById('calDetailModal').classList.contains('open')) {
+          renderCalDetailContent();
+        }
+      }
+    }
+
+    // --- ⚙️ 設定画面（1・2・4） ---
+    function openSettingsModal() {
+      renderSettingsUI();
+      document.getElementById('backupDataBox').value = '';
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function renderSettingsUI() {
+      // 1. タグ管理リスト描画
+      const listEl = document.getElementById('tagManageList');
+      listEl.innerHTML = tags.map((t, idx) => `
+        <div class="tag-manage-item">
+          <div class="tag-manage-left">
+            <span class="tag-color-dot" style="background:${t.color}"></span>
+            <strong style="font-size:14px;">${escapeHtml(t.name)}</strong>
+          </div>
+          <div class="tag-manage-actions">
+            <button type="button" class="mini-icon-btn" onclick="moveTag(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="mini-icon-btn" onclick="moveTag(${idx}, 1)" ${idx === tags.length - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="mini-icon-btn" style="color:#ef4444;" onclick="removeTag('${t.id}')">削除</button>
+          </div>
+        </div>
+      `).join('');
+
+      // カラーパレット描画
+      const paletteEl = document.getElementById('colorPalette');
+      paletteEl.innerHTML = PALETTE_COLORS.map(c => `
+        <div class="color-swatch ${c === selectedNewTagColor ? 'active' : ''}"
+             style="background:${c}"
+             onclick="selectNewTagColor('${c}')"></div>
+      `).join('');
+
+      // 2. クイック入力設定の反映
+      document.getElementById('presetTime0').value = settings.timePresets[0] || '';
+      document.getElementById('presetTime1').value = settings.timePresets[1] || '';
+      document.getElementById('presetTime2').value = settings.timePresets[2] || '';
+
+      const tagOptionsHtml = `<option value="">なし</option>` +
+        tags.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+
+      const defSelect = document.getElementById('defaultTagSelect');
+      defSelect.innerHTML = tagOptionsHtml;
+      defSelect.value = settings.defaultTagId || '';
+
+      const tentSelect = document.getElementById('tentativeTagSelect');
+      tentSelect.innerHTML = tagOptionsHtml;
+      tentSelect.value = settings.tentativeTagId || '';
+
+      document.getElementById('smartYearCheck').checked = !!settings.smartNextYear;
+    }
+
+    function selectNewTagColor(color) {
+      selectedNewTagColor = color;
+      renderSettingsUI();
+    }
+
+    function addNewTag() {
+      const nameInput = document.getElementById('newTagNameInput');
+      const name = nameInput.value.trim();
+      if (!name) {
+        nameInput.focus();
+        return;
+      }
+      tags.push({
+        id: 'tag_' + Date.now(),
+        name: name,
+        color: selectedNewTagColor
+      });
+      nameInput.value = '';
+      saveTagsAndSettings();
+      renderSettingsUI();
+    }
+
+    function moveTag(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= tags.length) return;
+      const temp = tags[index];
+      tags[index] = tags[target];
+      tags[target] = temp;
+      saveTagsAndSettings();
+      renderSettingsUI();
+    }
+
+    function removeTag(id) {
+      tags = tags.filter(t => t.id !== id);
+      if (settings.defaultTagId === id) settings.defaultTagId = '';
+      if (settings.tentativeTagId === id) settings.tentativeTagId = '';
+      saveTagsAndSettings();
+      renderSettingsUI();
+    }
+
+    function saveTimePresetsFromInputs() {
+      const p0 = document.getElementById('presetTime0').value.replace(/[^0-9]/g, '');
+      const p1 = document.getElementById('presetTime1').value.replace(/[^0-9]/g, '');
+      const p2 = document.getElementById('presetTime2').value.replace(/[^0-9]/g, '');
+      settings.timePresets = [p0, p1, p2];
+      saveTagsAndSettings();
+    }
+
+    function updateSettingsFromUI() {
+      saveTimePresetsFromInputs();
+      settings.defaultTagId = document.getElementById('defaultTagSelect').value;
+      settings.tentativeTagId = document.getElementById('tentativeTagSelect').value;
+      settings.smartNextYear = document.getElementById('smartYearCheck').checked;
+      saveTagsAndSettings();
+    }
+
+    // 4. データ管理（書き出し・復元・リセット）
+    function exportBackupData() {
+      saveTimePresetsFromInputs();
+      const payload = JSON.stringify({ events, tags, settings });
+      const box = document.getElementById('backupDataBox');
+      box.value = payload;
+      box.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).catch(() => {});
+      }
+      alert('バックアップデータを書き出し、クリップボードにコピーしました！メモ帳などに貼り付けて保管してください。');
+    }
+
+    function importBackupData() {
+      const raw = document.getElementById('backupDataBox').value.trim();
+      if (!raw) {
+        alert('復元するバックアップテキストを上の枠に貼り付けてください。');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.events)) {
+          events = parsed.events;
+          localStorage.setItem('quick_schedule_events', JSON.stringify(events));
+        }
+        if (Array.isArray(parsed.tags) && parsed.tags.length > 0) {
+          tags = parsed.tags;
+        }
+        if (parsed.settings && typeof parsed.settings === 'object') {
+          settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings);
+        }
+        saveTagsAndSettings();
+        renderSettingsUI();
+        renderDaily();
+        alert('データの復元が完了しました！');
+      } catch (e) {
+        alert('データの形式が正しくありません。コピーした文字列が途中で切れていないか確認してください。');
+      }
+    }
+
+    function clearAllEvents() {
+      if (!confirm('登録されているすべての予定を削除しますか？（タグや設定は残ります）')) return;
+      events = [];
+      localStorage.setItem('quick_schedule_events', JSON.stringify(events));
+      renderDaily();
+      alert('すべての予定を削除しました。');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    let touchStartX = 0;
+    document.getElementById('viewDaily').addEventListener('touchstart', e => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    document.getElementById('viewDaily').addEventListener('touchend', e => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 60) {
+        shiftDate(diff < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    renderDaily();
+  </script>
+</body>
+</html>
