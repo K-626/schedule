@@ -8,9 +8,68 @@
   <meta name="apple-mobile-web-app-title" content="QuickCal">
   <title>QuickCal</title>
 
-  <!-- ホーム画面追加用のアプリアイコン（単体HTMLでも表示されるSVGデータURI） -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Crect x='96' y='116' width='320' height='300' rx='44' fill='%23ffffff'/%3E%3Cpath d='M96 160c0-24.3 19.7-44 44-44h232c24.3 0 44 19.7 44 44v46H96v-46z' fill='%231d4ed8'/%3E%3Crect x='164' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Crect x='320' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Cpath d='M276 238l-56 78h44l-14 66 64-82h-46l8-62z' fill='%232563eb'/%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Crect x='96' y='116' width='320' height='300' rx='44' fill='%23ffffff'/%3E%3Cpath d='M96 160c0-24.3 19.7-44 44-44h232c24.3 0 44 19.7 44 44v46H96v-46z' fill='%231d4ed8'/%3E%3Crect x='164' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Crect x='320' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Cpath d='M276 238l-56 78h44l-14 66 64-82h-46l8-62z' fill='%232563eb'/%3E%3C/svg%3E">
+  <!-- ホーム画面追加用のPNGアイコンを自動生成してセット -->
+  <link id="favicon" rel="icon" type="image/png">
+  <link id="appleTouchIcon" rel="apple-touch-icon">
+  <script>
+    (function() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // 青い背景（角丸）
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(0, 0, 512, 512, 112);
+      } else {
+        ctx.rect(0, 0, 512, 512);
+      }
+      ctx.fill();
+
+      // 白いカレンダー本体
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(96, 116, 320, 300, 44);
+      } else {
+        ctx.rect(96, 116, 320, 300);
+      }
+      ctx.fill();
+
+      // カレンダー上部ヘッダー（濃い青）
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(96, 116, 320, 90, [44, 44, 0, 0]);
+      } else {
+        ctx.rect(96, 116, 320, 90);
+      }
+      ctx.fill();
+
+      // カレンダーのリング
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillRect(164, 84, 28, 64);
+      ctx.fillRect(320, 84, 28, 64);
+
+      // 中央のクイック（稲妻）マーク
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.moveTo(276, 238);
+      ctx.lineTo(220, 316);
+      ctx.lineTo(264, 316);
+      ctx.lineTo(250, 382);
+      ctx.lineTo(314, 300);
+      ctx.lineTo(268, 300);
+      ctx.closePath();
+      ctx.fill();
+
+      const pngUrl = canvas.toDataURL('image/png');
+      document.getElementById('favicon').href = pngUrl;
+      document.getElementById('appleTouchIcon').href = pngUrl;
+    })();
+  </script>
 
   <style>
     :root {
@@ -997,7 +1056,7 @@
           </div>
         </section>
 
-        <!-- 4. データ管理 -->
+        <!-- 3. データ管理 -->
         <section class="settings-section">
           <h3>💾 3. データのバックアップ・復元</h3>
           <span class="setting-desc">機種変更やブラウザ履歴消去に備えて、データをテキストで書き出し・復元できます。</span>
@@ -1027,7 +1086,7 @@
     ];
 
     const DEFAULT_SETTINGS = {
-      defaultView: 'daily', // 'daily' | 'year'
+      defaultView: 'daily',
       timePresets: ['0900', '1300', '1600'],
       defaultTagId: '',
       tentativeTagId: 'tentative',
@@ -1046,7 +1105,7 @@
     let calDetailTargetDate = new Date();
     let selectedTagIds = [];
     let selectedNewTagColor = PALETTE_COLORS[0];
-    let editingEventId = null; // nullなら新規追加、IDがあれば編集モード
+    let editingEventId = null;
 
     function saveTagsAndSettings() {
       localStorage.setItem('quick_schedule_tags', JSON.stringify(tags));
@@ -1109,7 +1168,6 @@
         });
     }
 
-    // 予定カードHTML生成（クリックで編集モーダル起動）
     function buildEventCardsHtml(dayEvents, emptyMsg) {
       if (dayEvents.length === 0) {
         return `<div class="empty-state">${emptyMsg}</div>`;
@@ -1142,7 +1200,6 @@
       }).join('');
     }
 
-    // A画面（デイリー）描画
     function renderDaily() {
       const y = selectedDate.getFullYear();
       const m = selectedDate.getMonth() + 1;
@@ -1161,7 +1218,6 @@
       );
     }
 
-    // B画面（通年カレンダー）描画
     function renderYearCalendar() {
       document.getElementById('calYearTitle').textContent = `${calendarYear}年 カレンダー`;
       const grid = document.getElementById('yearGrid');
@@ -1254,7 +1310,6 @@
       renderDaily();
     }
 
-    // B画面：年移動時の月ジャンプ（次の年→1月、前の年→12月）
     function shiftCalYear(delta) {
       calendarYear += delta;
       renderYearCalendar();
@@ -1325,7 +1380,6 @@
       if (e.target.id === modalId) closeModal(modalId);
     }
 
-    // --- 予定追加ポップアップ ---
     function openAddModal(overrideDate) {
       editingEventId = null;
       document.getElementById('eventFormModalTitle').textContent = '予定をクイック追加';
@@ -1353,7 +1407,6 @@
       }, 100);
     }
 
-    // --- 予定編集ポップアップ（A画面・B画面どちらの予定カードタップからも起動） ---
     function openEditModal(eventId) {
       const ev = events.find(x => x.id === eventId);
       if (!ev) return;
@@ -1514,7 +1567,6 @@
       const dateStr = toDateKey(modalTargetDate);
 
       if (editingEventId) {
-        // 既存予定の更新
         const idx = events.findIndex(x => x.id === editingEventId);
         if (idx !== -1) {
           events[idx] = {
@@ -1527,7 +1579,6 @@
           };
         }
       } else {
-        // 新規追加
         events.push({
           id: Date.now().toString(),
           date: dateStr,
@@ -1554,7 +1605,7 @@
     }
 
     function deleteEvent(e, id) {
-      e.stopPropagation(); // カードの編集モーダル起動を防ぐ
+      e.stopPropagation();
       events = events.filter(ev => ev.id !== id);
       localStorage.setItem('quick_schedule_events', JSON.stringify(events));
       renderDaily();
@@ -1566,7 +1617,6 @@
       }
     }
 
-    // --- ⚙️ 設定画面 ---
     function openSettingsModal() {
       renderSettingsUI();
       document.getElementById('backupDataBox').value = '';
@@ -1744,7 +1794,6 @@
       }
     }, { passive: true });
 
-    // 起動時のデフォルト画面を適用
     if (settings.defaultView === 'year') {
       switchTab('year', true);
     } else {
