@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>クイック予定管理</title>
+  <meta name="apple-mobile-web-app-title" content="QuickCal">
+  <title>QuickCal</title>
+
+  <!-- ホーム画面追加用のアプリアイコン（単体HTMLでも表示されるSVGデータURI） -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Crect x='96' y='116' width='320' height='300' rx='44' fill='%23ffffff'/%3E%3Cpath d='M96 160c0-24.3 19.7-44 44-44h232c24.3 0 44 19.7 44 44v46H96v-46z' fill='%231d4ed8'/%3E%3Crect x='164' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Crect x='320' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Cpath d='M276 238l-56 78h44l-14 66 64-82h-46l8-62z' fill='%232563eb'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Crect x='96' y='116' width='320' height='300' rx='44' fill='%23ffffff'/%3E%3Cpath d='M96 160c0-24.3 19.7-44 44-44h232c24.3 0 44 19.7 44 44v46H96v-46z' fill='%231d4ed8'/%3E%3Crect x='164' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Crect x='320' y='84' width='28' height='64' rx='14' fill='%2393c5fd'/%3E%3Cpath d='M276 238l-56 78h44l-14 66 64-82h-46l8-62z' fill='%232563eb'/%3E%3C/svg%3E">
+
   <style>
     :root {
       --primary: #2563eb;
@@ -46,9 +52,11 @@
     }
 
     header h1 {
-      font-size: 17px;
+      font-size: 18px;
       margin: 0;
-      font-weight: 700;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--primary);
     }
 
     .header-actions {
@@ -197,6 +205,11 @@
       justify-content: space-between;
       gap: 12px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      cursor: pointer;
+      transition: background-color 0.12s;
+    }
+    .event-card:active {
+      background-color: #f1f5f9;
     }
 
     .event-card.tentative {
@@ -233,11 +246,20 @@
       word-break: break-word;
     }
 
+    .event-memo-preview {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .event-tags {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
     .tag-badge {
@@ -286,6 +308,7 @@
       border-radius: 12px;
       padding: 12px;
       border: 1px solid var(--border);
+      scroll-margin-top: 70px;
     }
 
     .month-title {
@@ -422,13 +445,13 @@
       border-radius: 20px 20px 0 0;
       padding: 20px 16px 28px;
       animation: slideUp 0.2s ease-out;
-      max-height: 85dvh;
+      max-height: 88dvh;
       display: flex;
       flex-direction: column;
       overflow-y: auto;
     }
 
-    /* 設定画面用のフルハイトモーダル */
+    /* 設定画面用フルハイトモーダル */
     .settings-sheet {
       background: var(--bg);
       width: 100%;
@@ -677,8 +700,24 @@
       border-radius: 10px;
       font-size: 16px;
       outline: none;
+      font-family: inherit;
     }
     .input-box:focus {
+      border-color: var(--primary);
+    }
+
+    .memo-textarea {
+      width: 100%;
+      min-height: 74px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .memo-textarea:focus {
       border-color: var(--primary);
     }
 
@@ -712,7 +751,7 @@
       padding: 10px 12px;
       margin-bottom: 12px;
       font-size: 13px;
-      max-height: 100px;
+      max-height: 90px;
       overflow-y: auto;
     }
     .same-day-preview-title {
@@ -766,7 +805,7 @@
 <body>
 
   <header>
-    <h1 id="headerTitle">日別予定</h1>
+    <h1 id="headerTitle">QuickCal</h1>
     <div class="header-actions">
       <button class="today-btn" onclick="goToday()">今日へ戻る</button>
       <button class="gear-btn" onclick="openSettingsModal()" aria-label="設定">⚙️</button>
@@ -810,7 +849,7 @@
   <!-- 右下の追加ボタン -->
   <button class="fab-add" onclick="openAddModal()" aria-label="予定を追加">＋</button>
 
-  <!-- 下部タブ切り替え（AB画面のみ） -->
+  <!-- 下部タブ切り替え -->
   <nav class="bottom-nav">
     <button class="nav-tab active" id="tabDaily" onclick="switchTab('daily')">
       <span class="icon">📋</span>
@@ -834,12 +873,12 @@
     </div>
   </div>
 
-  <!-- 予定追加ポップアップ -->
-  <div class="modal-overlay" id="addModal" onclick="closeModalOnBg(event, 'addModal')">
+  <!-- 予定追加・編集ポップアップ -->
+  <div class="modal-overlay" id="eventFormModal" onclick="closeModalOnBg(event, 'eventFormModal')">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2>予定をクイック追加</h2>
-        <button class="close-modal" onclick="closeModal('addModal')">✕</button>
+        <h2 id="eventFormModalTitle">予定をクイック追加</h2>
+        <button class="close-modal" onclick="closeModal('eventFormModal')">✕</button>
       </div>
 
       <div class="form-row">
@@ -856,7 +895,7 @@
         <div class="parsed-hint" id="parsedDateHint"></div>
       </div>
 
-      <!-- 時間入力（カスタムショートカット対応） -->
+      <!-- 時間入力（任意・空欄OK・カスタムショートカット対応） -->
       <div class="form-row">
         <div class="input-group-row" id="timeInputGroup">
           <input type="text" id="eventTimeInput" class="input-box" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="時間・任意 (例: 0930 / 空欄OK)">
@@ -866,16 +905,21 @@
         <div class="parsed-hint" id="parsedTimeHint" style="color:#64748b;">時間指定なし（空欄のまま登録できます）</div>
       </div>
 
+      <!-- 任意タグ -->
+      <div class="tag-selector" id="tagSelector"></div>
+
+      <!-- 予定詳細メモ（任意） -->
+      <div class="form-row">
+        <textarea id="eventMemoInput" class="memo-textarea" placeholder="詳細メモ・持ち物・場所など（任意）"></textarea>
+      </div>
+
       <!-- 同日の予定プレビュー -->
-      <div class="same-day-preview">
+      <div class="same-day-preview" id="sameDayPreviewBox">
         <div class="same-day-preview-title" id="previewDateLabel">この日の予定</div>
         <div id="sameDayList">予定はありません</div>
       </div>
 
-      <!-- 任意タグ -->
-      <div class="tag-selector" id="tagSelector"></div>
-
-      <button class="submit-btn" onclick="saveEvent()">追加する</button>
+      <button class="submit-btn" id="eventFormSubmitBtn" onclick="saveEvent()">追加する</button>
     </div>
   </div>
 
@@ -883,7 +927,7 @@
   <div class="modal-overlay" id="settingsModal" onclick="closeModalOnBg(event, 'settingsModal')">
     <div class="settings-sheet">
       <div class="settings-header">
-        <h2>⚙️ アプリ設定</h2>
+        <h2>⚙️ QuickCal 設定</h2>
         <button class="close-modal" onclick="closeModal('settingsModal')">✕</button>
       </div>
 
@@ -901,14 +945,25 @@
           </div>
         </section>
 
-        <!-- 2. 爆速入力のカスタマイズ -->
+        <!-- 2. クイック入力・表示のカスタマイズ -->
         <section class="settings-section">
-          <h3>⚡ 2. クイック入力のカスタマイズ</h3>
+          <h3>⚡ 2. クイック入力・表示のカスタマイズ</h3>
+
+          <div class="setting-item-row">
+            <div class="setting-label-group">
+              <span class="setting-label">起動時のデフォルト画面</span>
+              <span class="setting-desc">アプリを開いたときに最初に表示する画面</span>
+            </div>
+            <select id="defaultViewSelect" class="select-box" onchange="updateSettingsFromUI()">
+              <option value="daily">A画面（日別予定）</option>
+              <option value="year">B画面（通年カレンダー）</option>
+            </select>
+          </div>
 
           <div class="setting-item-row" style="flex-direction:column; align-items:stretch;">
             <div class="setting-label-group">
               <span class="setting-label">時間ショートカットボタン（4桁数字）</span>
-              <span class="setting-desc">追加画面に表示される3つの時間ボタンを好みの時間に変更できます</span>
+              <span class="setting-desc">追加・編集画面に表示される3つの時間ボタンを好みの時間に変更できます</span>
             </div>
             <div class="preset-edit-grid">
               <input type="text" id="presetTime0" class="input-box" inputmode="numeric" maxlength="4" placeholder="0900">
@@ -944,7 +999,7 @@
 
         <!-- 4. データ管理 -->
         <section class="settings-section">
-          <h3>💾 4. データのバックアップ・復元</h3>
+          <h3>💾 3. データのバックアップ・復元</h3>
           <span class="setting-desc">機種変更やブラウザ履歴消去に備えて、データをテキストで書き出し・復元できます。</span>
           <textarea id="backupDataBox" class="data-textarea" placeholder="ここにバックアップデータが表示されます"></textarea>
           <div class="btn-row">
@@ -972,6 +1027,7 @@
     ];
 
     const DEFAULT_SETTINGS = {
+      defaultView: 'daily', // 'daily' | 'year'
       timePresets: ['0900', '1300', '1600'],
       defaultTagId: '',
       tentativeTagId: 'tentative',
@@ -990,6 +1046,7 @@
     let calDetailTargetDate = new Date();
     let selectedTagIds = [];
     let selectedNewTagColor = PALETTE_COLORS[0];
+    let editingEventId = null; // nullなら新規追加、IDがあれば編集モード
 
     function saveTagsAndSettings() {
       localStorage.setItem('quick_schedule_tags', JSON.stringify(tags));
@@ -1052,6 +1109,7 @@
         });
     }
 
+    // 予定カードHTML生成（クリックで編集モーダル起動）
     function buildEventCardsHtml(dayEvents, emptyMsg) {
       if (dayEvents.length === 0) {
         return `<div class="empty-state">${emptyMsg}</div>`;
@@ -1064,17 +1122,21 @@
         }).join('');
 
         const timeBadge = ev.time ? `<span class="event-time-pill">${ev.time}</span>` : '';
+        const memoHtml = ev.memo
+          ? `<div class="event-memo-preview">📝 ${escapeHtml(ev.memo.replace(/\n/g, ' '))}</div>`
+          : '';
 
         return `
-          <div class="event-card ${isTentative ? 'tentative' : ''}">
+          <div class="event-card ${isTentative ? 'tentative' : ''}" onclick="openEditModal('${ev.id}')">
             <div class="event-info">
               <div class="event-title-row">
                 ${timeBadge}
                 <div class="event-title">${escapeHtml(ev.title)}</div>
               </div>
+              ${memoHtml}
               ${badges ? `<div class="event-tags">${badges}</div>` : ''}
             </div>
-            <button class="delete-btn" onclick="deleteEvent('${ev.id}')" title="削除">✕</button>
+            <button class="delete-btn" onclick="deleteEvent(event, '${ev.id}')" title="削除">✕</button>
           </div>
         `;
       }).join('');
@@ -1192,9 +1254,15 @@
       renderDaily();
     }
 
+    // B画面：年移動時の月ジャンプ（次の年→1月、前の年→12月）
     function shiftCalYear(delta) {
       calendarYear += delta;
       renderYearCalendar();
+      const targetMonth = delta > 0 ? 1 : 12;
+      const targetEl = document.getElementById(`month-${targetMonth}`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     function goToday() {
@@ -1209,12 +1277,12 @@
       }
     }
 
-    function switchTab(tab) {
+    function switchTab(tab, instantScroll = false) {
       document.getElementById('tabDaily').classList.toggle('active', tab === 'daily');
       document.getElementById('tabYear').classList.toggle('active', tab === 'year');
       document.getElementById('viewDaily').classList.toggle('active', tab === 'daily');
       document.getElementById('viewYear').classList.toggle('active', tab === 'year');
-      document.getElementById('headerTitle').textContent = tab === 'daily' ? '日別予定' : '通年カレンダー';
+      document.getElementById('headerTitle').textContent = tab === 'daily' ? 'QuickCal' : 'QuickCal - 通年';
 
       if (tab === 'year') {
         calendarYear = selectedDate.getFullYear();
@@ -1222,8 +1290,8 @@
         renderYearCalendar();
         setTimeout(() => {
           const el = document.getElementById(`month-${selectedDate.getMonth() + 1}`);
-          if (el) el.scrollIntoView({ block: 'center' });
-        }, 50);
+          if (el) el.scrollIntoView({ behavior: instantScroll ? 'auto' : 'smooth', block: 'center' });
+        }, 30);
       } else {
         renderDaily();
       }
@@ -1259,26 +1327,57 @@
 
     // --- 予定追加ポップアップ ---
     function openAddModal(overrideDate) {
+      editingEventId = null;
+      document.getElementById('eventFormModalTitle').textContent = '予定をクイック追加';
+      document.getElementById('eventFormSubmitBtn').textContent = '追加する';
+
       const isYearActive = document.getElementById('viewYear').classList.contains('active');
       const baseDate = overrideDate || (isYearActive ? calDetailTargetDate : selectedDate);
       modalTargetDate = new Date(baseDate);
 
-      // デフォルトタグの反映
       selectedTagIds = settings.defaultTagId && tags.some(t => t.id === settings.defaultTagId)
         ? [settings.defaultTagId]
         : [];
 
       document.getElementById('eventTitleInput').value = '';
+      document.getElementById('eventMemoInput').value = '';
       renderTimePresetButtons();
       setModalTimePreset('');
       updateModalDateInputFromDate(modalTargetDate);
       renderTagChips();
       updateSameDayPreview();
 
-      document.getElementById('addModal').classList.add('open');
+      document.getElementById('eventFormModal').classList.add('open');
       setTimeout(() => {
         document.getElementById('eventTitleInput').focus();
       }, 100);
+    }
+
+    // --- 予定編集ポップアップ（A画面・B画面どちらの予定カードタップからも起動） ---
+    function openEditModal(eventId) {
+      const ev = events.find(x => x.id === eventId);
+      if (!ev) return;
+
+      editingEventId = ev.id;
+      document.getElementById('eventFormModalTitle').textContent = '予定の詳細・編集';
+      document.getElementById('eventFormSubmitBtn').textContent = '変更を保存';
+
+      const [y, m, d] = ev.date.split('-').map(Number);
+      modalTargetDate = new Date(y, m - 1, d);
+      selectedTagIds = [...(ev.tags || [])];
+
+      document.getElementById('eventTitleInput').value = ev.title || '';
+      document.getElementById('eventMemoInput').value = ev.memo || '';
+
+      renderTimePresetButtons();
+      const raw4Time = (ev.time || '').replace(':', '');
+      setModalTimePreset(raw4Time);
+
+      updateModalDateInputFromDate(modalTargetDate);
+      renderTagChips();
+      updateSameDayPreview();
+
+      document.getElementById('eventFormModal').classList.add('open');
     }
 
     function renderTimePresetButtons() {
@@ -1310,7 +1409,7 @@
       const m = date.getMonth() + 1;
       const d = date.getDate();
       const w = WEEKDAYS[date.getDay()];
-      document.getElementById('parsedDateHint').textContent = `→ ${y}年${m}月${d}日(${w}) に登録`;
+      document.getElementById('parsedDateHint').textContent = `→ ${y}年${m}月${d}日(${w})`;
     }
 
     function setModalTimePreset(hhmm) {
@@ -1330,7 +1429,7 @@
       const parsed = parse4DigitTime(clean);
       if (parsed) {
         hintEl.style.color = '#2563eb';
-        hintEl.textContent = `→ ${parsed} 開始として登録`;
+        hintEl.textContent = `→ ${parsed} 開始`;
       } else {
         hintEl.style.color = '#64748b';
         hintEl.textContent = '4桁の時刻で入力 (例: 0930 / 1815)';
@@ -1365,12 +1464,12 @@
       const key = toDateKey(modalTargetDate);
       const m = modalTargetDate.getMonth() + 1;
       const d = modalTargetDate.getDate();
-      document.getElementById('previewDateLabel').textContent = `${m}月${d}日の既存予定`;
+      document.getElementById('previewDateLabel').textContent = `${m}月${d}日の予定`;
 
-      const list = getSortedDayEvents(key);
+      const list = getSortedDayEvents(key).filter(ev => ev.id !== editingEventId);
       const container = document.getElementById('sameDayList');
       if (list.length === 0) {
-        container.innerHTML = '<span style="color:#94a3b8;">予定はまだありません</span>';
+        container.innerHTML = '<span style="color:#94a3b8;">他の予定はありません</span>';
       } else {
         container.innerHTML = list.map(ev => {
           const tStr = ev.time ? `[${ev.time}] ` : '';
@@ -1411,21 +1510,40 @@
         return;
       }
 
-      const newEv = {
-        id: Date.now().toString(),
-        date: toDateKey(modalTargetDate),
-        time: parsedTime || '',
-        title: title,
-        tags: [...selectedTagIds]
-      };
+      const memo = document.getElementById('eventMemoInput').value.trim();
+      const dateStr = toDateKey(modalTargetDate);
 
-      events.push(newEv);
+      if (editingEventId) {
+        // 既存予定の更新
+        const idx = events.findIndex(x => x.id === editingEventId);
+        if (idx !== -1) {
+          events[idx] = {
+            ...events[idx],
+            date: dateStr,
+            time: parsedTime || '',
+            title: title,
+            memo: memo,
+            tags: [...selectedTagIds]
+          };
+        }
+      } else {
+        // 新規追加
+        events.push({
+          id: Date.now().toString(),
+          date: dateStr,
+          time: parsedTime || '',
+          title: title,
+          memo: memo,
+          tags: [...selectedTagIds]
+        });
+      }
+
       localStorage.setItem('quick_schedule_events', JSON.stringify(events));
-
-      closeModal('addModal');
+      closeModal('eventFormModal');
 
       if (document.getElementById('viewYear').classList.contains('active')) {
         calDetailTargetDate = new Date(modalTargetDate);
+        calendarYear = modalTargetDate.getFullYear();
         renderYearCalendar();
         renderCalDetailContent();
         document.getElementById('calDetailModal').classList.add('open');
@@ -1435,8 +1553,9 @@
       }
     }
 
-    function deleteEvent(id) {
-      events = events.filter(e => e.id !== id);
+    function deleteEvent(e, id) {
+      e.stopPropagation(); // カードの編集モーダル起動を防ぐ
+      events = events.filter(ev => ev.id !== id);
       localStorage.setItem('quick_schedule_events', JSON.stringify(events));
       renderDaily();
       if (document.getElementById('viewYear').classList.contains('active')) {
@@ -1447,7 +1566,7 @@
       }
     }
 
-    // --- ⚙️ 設定画面（1・2・4） ---
+    // --- ⚙️ 設定画面 ---
     function openSettingsModal() {
       renderSettingsUI();
       document.getElementById('backupDataBox').value = '';
@@ -1455,7 +1574,6 @@
     }
 
     function renderSettingsUI() {
-      // 1. タグ管理リスト描画
       const listEl = document.getElementById('tagManageList');
       listEl.innerHTML = tags.map((t, idx) => `
         <div class="tag-manage-item">
@@ -1471,7 +1589,6 @@
         </div>
       `).join('');
 
-      // カラーパレット描画
       const paletteEl = document.getElementById('colorPalette');
       paletteEl.innerHTML = PALETTE_COLORS.map(c => `
         <div class="color-swatch ${c === selectedNewTagColor ? 'active' : ''}"
@@ -1479,7 +1596,8 @@
              onclick="selectNewTagColor('${c}')"></div>
       `).join('');
 
-      // 2. クイック入力設定の反映
+      document.getElementById('defaultViewSelect').value = settings.defaultView || 'daily';
+
       document.getElementById('presetTime0').value = settings.timePresets[0] || '';
       document.getElementById('presetTime1').value = settings.timePresets[1] || '';
       document.getElementById('presetTime2').value = settings.timePresets[2] || '';
@@ -1548,13 +1666,13 @@
 
     function updateSettingsFromUI() {
       saveTimePresetsFromInputs();
+      settings.defaultView = document.getElementById('defaultViewSelect').value;
       settings.defaultTagId = document.getElementById('defaultTagSelect').value;
       settings.tentativeTagId = document.getElementById('tentativeTagSelect').value;
       settings.smartNextYear = document.getElementById('smartYearCheck').checked;
       saveTagsAndSettings();
     }
 
-    // 4. データ管理（書き出し・復元・リセット）
     function exportBackupData() {
       saveTimePresetsFromInputs();
       const payload = JSON.stringify({ events, tags, settings });
@@ -1588,6 +1706,9 @@
         saveTagsAndSettings();
         renderSettingsUI();
         renderDaily();
+        if (document.getElementById('viewYear').classList.contains('active')) {
+          renderYearCalendar();
+        }
         alert('データの復元が完了しました！');
       } catch (e) {
         alert('データの形式が正しくありません。コピーした文字列が途中で切れていないか確認してください。');
@@ -1599,6 +1720,9 @@
       events = [];
       localStorage.setItem('quick_schedule_events', JSON.stringify(events));
       renderDaily();
+      if (document.getElementById('viewYear').classList.contains('active')) {
+        renderYearCalendar();
+      }
       alert('すべての予定を削除しました。');
     }
 
@@ -1620,7 +1744,12 @@
       }
     }, { passive: true });
 
-    renderDaily();
+    // 起動時のデフォルト画面を適用
+    if (settings.defaultView === 'year') {
+      switchTab('year', true);
+    } else {
+      renderDaily();
+    }
   </script>
 </body>
 </html>
